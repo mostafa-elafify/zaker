@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Zaker — AI study coach that runs offline</title>
+<meta name="description" content="Zaker turns your own notes into flashcards, quizzes and a day-by-day study plan. The AI runs inside your browser: no account, no API key, no data leaving your device." />
+<link rel="stylesheet" href="assets/css/styles.css" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%2310b981'/%3E%3Ctext x='50' y='68' font-size='54' text-anchor='middle' fill='%23052018' font-family='sans-serif'%3Eذ%3C/text%3E%3C/svg%3E" />
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo" aria-hidden="true">ذ</div>
+    <div class="brandtext"><strong>Zaker</strong><span>study coach</span></div>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button class="tab" data-view="library" role="tab">Library</button>
+    <button class="tab" data-view="study" role="tab">Study</button>
+    <button class="tab" data-view="quiz" role="tab">Quiz</button>
+    <button class="tab" data-view="progress" role="tab">Progress</button>
+  </nav>
+  <div class="chips">
+    <span class="chip" id="chipStreak" title="Days studied in a row">streak <b>0</b></span>
+    <span class="chip" id="chipDue" title="Cards due today">0 due</span>
+    <span class="chip ghost" id="chipLocal" title="Everything runs on this device"><i class="dot"></i> offline AI</span>
+  </div>
+</header>
+
+<main>
+  <!-- LIBRARY -->
+  <section id="view-library" class="view">
+    <div class="split">
+      <aside class="panel notebooks">
+        <div class="panel-head"><h2>Notebooks</h2><button class="btn tiny" id="btnNewNotebook">+ New</button></div>
+        <ul id="notebookList" class="notebook-list"></ul>
+        <p class="hint">One notebook per subject. Everything is stored in this browser.</p>
+      </aside>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2 id="libraryTitle">Add your notes</h2>
+          <span class="pill" id="notesStats">0 words</span>
+        </div>
+        <input id="notebookName" class="input name" placeholder="Subject name (e.g. Information &amp; Media, Unit 1)" />
+        <textarea id="notesInput" class="textarea" spellcheck="false" dir="auto"
+          placeholder="Paste your notes here — Arabic or English. Lecture notes, a textbook chapter, your own summary..."></textarea>
+        <div class="row">
+          <label class="btn ghost file">Import .txt / .md<input type="file" id="fileInput" accept=".txt,.md,text/plain,text/markdown" hidden /></label>
+          <button class="btn ghost" id="btnSampleEn">Load English sample</button>
+          <button class="btn ghost" id="btnSampleAr">تحميل نموذج عربي</button>
+          <span class="spacer"></span>
+          <button class="btn primary" id="btnGenerate">Build study kit →</button>
+        </div>
+        <div id="generateNote" class="note"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STUDY -->
+  <section id="view-study" class="view">
+    <div class="panel study-panel">
+      <div class="panel-head">
+        <h2>Study session</h2>
+        <span class="pill" id="studyCounter">0 / 0</span>
+      </div>
+      <div class="progressline"><div id="studyProgress"></div></div>
+      <div id="cardHost" class="card-host"></div>
+      <div id="ratingRow" class="rating-row" hidden>
+        <button class="btn rate again" data-rating="again">Again<small>1 min</small></button>
+        <button class="btn rate hard" data-rating="hard">Hard<small>short</small></button>
+        <button class="btn rate good" data-rating="good">Good<small>normal</small></button>
+        <button class="btn rate easy" data-rating="easy">Easy<small>long</small></button>
+      </div>
+      <div class="study-foot">
+        <button class="btn ghost" id="btnExplain">Explain simply</button>
+        <span class="hint" id="explainHint">Uses the AI key from Progress → Settings if you added one.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- QUIZ -->
+  <section id="view-quiz" class="view">
+    <div class="panel study-panel">
+      <div class="panel-head">
+        <h2>Quiz</h2>
+        <span class="pill" id="quizCounter">0 / 0</span>
+      </div>
+      <div id="quizHost" class="card-host"></div>
+    </div>
+  </section>
+
+  <!-- PROGRESS -->
+  <section id="view-progress" class="view">
+    <div class="grid">
+      <div class="panel">
+        <div class="panel-head"><h2>Coach</h2><span class="pill" id="coachPill">local model</span></div>
+        <div id="coachText" class="coach"></div>
+        <div class="statrow">
+          <div class="stat"><b id="statConcepts">0</b><span>concepts</span></div>
+          <div class="stat"><b id="statCards">0</b><span>cards</span></div>
+          <div class="stat"><b id="statDue">0</b><span>due now</span></div>
+          <div class="stat"><b id="statMastery">0%</b><span>mastery</span></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h2>Mastery</h2><span class="pill" id="masteryPill">by concept</span></div>
+        <div id="masteryList" class="mastery-list"></div>
+      </div>
+
+      <div class="panel wide">
+        <div class="panel-head"><h2>Study plan</h2><span class="pill" id="planPill">—</span></div>
+        <div class="plan-controls">
+          <label>Exam date <input type="date" id="examDate" class="input" /></label>
+          <label>Minutes / day <input type="number" id="dailyMinutes" class="input" min="10" max="240" step="5" value="30" /></label>
+          <button class="btn" id="btnPlan">Rebuild plan</button>
+        </div>
+        <div id="planHost" class="plan"></div>
+      </div>
+
+      <div class="panel wide">
+        <div class="panel-head"><h2>Settings</h2><span class="pill">optional</span></div>
+        <p class="hint">Zaker works with no account and no key. Add an OpenAI-compatible key only if you want generative explanations; the key stays in this browser and is sent straight to the endpoint you choose.</p>
+        <div class="settings-grid">
+          <label>API base <input class="input" id="apiBase" placeholder="https://api.openai.com/v1" /></label>
+          <label>Model <input class="input" id="apiModel" placeholder="gpt-4o-mini" /></label>
+          <label>API key <input class="input" id="apiKey" type="password" placeholder="sk-..." /></label>
+          <button class="btn" id="btnSaveSettings">Save</button>
+        </div>
+        <div class="row end">
+          <button class="btn ghost" id="btnExport">Export data</button>
+          <button class="btn ghost danger" id="btnReset">Reset everything</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <span>Zaker · built for the STEM2Connect AI Hackathon · runs fully in your browser</span>
+  <span id="footVersion">v1.0</span>
+</footer>
+
+<div id="toast" class="toast" hidden></div>
+
+<script src="assets/js/nlp.js"></script>
+<script src="assets/js/srs.js"></script>
+<script src="assets/js/app.js"></script>
+</body>
+</html>
